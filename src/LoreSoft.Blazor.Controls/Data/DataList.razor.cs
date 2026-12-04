@@ -171,15 +171,17 @@ public partial class DataList<TItem> : DataComponentBase<TItem>
 
     /// <summary>
     /// Exports the list data to a CSV file.
-    /// This method exports all data that matches the current filter criteria, bypassing pagination
-    /// to include the complete filtered dataset. The export uses the exportable fields defined in the
-    /// <see cref="DataFields"/> template to determine which columns to include and their headers.
+    /// This method exports data that matches the current filter criteria, bypassing the current pagination
+    /// and returning up to <paramref name="exportLimit"/> items from the start of the filtered and sorted dataset.
+    /// The export uses the exportable fields defined in the <see cref="DataFields"/> template to determine
+    /// which columns to include and their headers.
     /// </summary>
     /// <param name="fileName">The name of the file to download. If null, generates a timestamped filename.</param>
+    /// <param name="exportLimit">The maximum number of items to export. Defaults to 1000. Use 0 or less to export all items.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the export operation.</param>
     /// <returns>A task representing the asynchronous export operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown when no valid data provider is available.</exception>
-    public virtual async Task ExportAsync(string? fileName = null, CancellationToken cancellationToken = default)
+    public virtual async Task ExportAsync(string? fileName = null, int exportLimit = 1000, CancellationToken cancellationToken = default)
     {
         if (CurrentDataProvider == null)
             throw new InvalidOperationException("Invalid Data Provider");
@@ -190,17 +192,22 @@ public partial class DataList<TItem> : DataComponentBase<TItem>
 
         var request = CreateDataRequest(cancellationToken);
 
-        // clear paging for export
-        request = request with { Page = 0, PageSize = 0 };
+        // request the first page sized to the export limit, or clear paging to export everything
+        request = exportLimit > 0
+            ? request with { Page = 1, PageSize = exportLimit, ContinuationToken = null }
+            : request with { Page = 0, PageSize = 0, ContinuationToken = null };
 
         var result = await CurrentDataProvider(request);
+
+        // enforce the limit in case the data provider ignores paging
+        var rows = exportLimit > 0 ? result.Items.Take(exportLimit) : result.Items;
 
         await using var memoryStream = new MemoryStream();
 
         await CsvWriter.WriteAsync(
             stream: memoryStream,
             headers: fields.Select(f => f.ExportName),
-            rows: result.Items,
+            rows: rows,
             selector: item => fields.Select(f => f.FormattedValue(item)),
             encoding: Encoding.UTF8,
             cancellationToken: cancellationToken);

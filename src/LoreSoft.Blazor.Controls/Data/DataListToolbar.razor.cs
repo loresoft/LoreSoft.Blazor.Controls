@@ -24,6 +24,12 @@ public partial class DataListToolbar<TItem> : ComponentBase, IDisposable
     }
 
     /// <summary>
+    /// Gets or sets the modal service used to display the export limit confirmation dialog.
+    /// </summary>
+    [Inject]
+    public required ModalService ModalService { get; set; }
+
+    /// <summary>
     /// Gets or sets the parent <see cref="DataList{TItem}"/> component from the cascading parameter. 
     /// Mutually exclusive with <see cref="DataList"/>.
     /// This parameter is automatically populated when the toolbar is placed within a DataList's template,
@@ -110,6 +116,14 @@ public partial class DataListToolbar<TItem> : ComponentBase, IDisposable
     /// </summary>
     [Parameter]
     public bool ShowExport { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the maximum number of items included when exporting from the toolbar.
+    /// When the total number of filtered items exceeds this limit, the user is warned that the export
+    /// will be limited before it proceeds. Use 0 or less to export all items. Defaults to 1000.
+    /// </summary>
+    [Parameter]
+    public int ExportLimit { get; set; } = 1000;
 
     /// <summary>
     /// Gets or sets a value indicating whether the refresh button is displayed in the toolbar.
@@ -212,8 +226,9 @@ public partial class DataListToolbar<TItem> : ComponentBase, IDisposable
 
     /// <summary>
     /// Handles the export action by generating and downloading a CSV file containing the current DataList data.
-    /// This method exports all data that matches the current filter criteria, bypassing pagination
-    /// to include the complete filtered dataset. The export uses the fields defined in the
+    /// This method exports data that matches the current filter criteria, bypassing pagination,
+    /// up to <see cref="ExportLimit"/> items. When the total item count exceeds the limit, the user
+    /// is asked to confirm the limited export first. The export uses the fields defined in the
     /// DataList's query fields configuration to determine which columns to include and their headers.
     /// The filename is automatically generated with a timestamp to ensure uniqueness.
     /// </summary>
@@ -223,10 +238,18 @@ public partial class DataListToolbar<TItem> : ComponentBase, IDisposable
         if (CurrentList == null)
             return;
 
+        var total = CurrentList.Pager.Total;
+        if (ExportLimit > 0 && total > ExportLimit)
+        {
+            var message = $"The export is limited to the first {ExportLimit:N0} of {total:N0} items. Do you want to continue?";
+            if (!await ModalService.Confirm(message, title: "Export Limit", type: ModalVariant.Warning, primaryAction: "Export"))
+                return;
+        }
+
         var name = ExportName ?? Title ?? "Export";
         var fileName = $"{name} {DateTime.Now:yyyy-MM-dd-HH-mm-ss}.csv";
 
-        await CurrentList.ExportAsync(fileName);
+        await CurrentList.ExportAsync(fileName, ExportLimit);
     }
 
     /// <summary>
