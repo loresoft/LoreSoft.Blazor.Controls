@@ -16,12 +16,14 @@ namespace LoreSoft.Blazor.Controls;
 public partial class ModalDialog : ComponentBase, IAsyncDisposable
 {
     // Special return value indicating the dialog was closed programmatically, used to prevent duplicate close notifications.
+    // Must match closedByScript in dialog.js.
     private const string ProgrammaticCloseValue = "--closed--";
+
+    private const string ModulePath = "./_content/LoreSoft.Blazor.Controls/js/dialog.js";
 
     private readonly EventBus _eventBus;
 
-    private IJSObjectReference? _module;
-    private IJSObjectReference? _dialog;
+    private JavaScriptModule? _module;
     private DotNetObjectReference<ModalDialog>? _instance;
     private bool _disposed;
 
@@ -115,30 +117,19 @@ public partial class ModalDialog : ComponentBase, IAsyncDisposable
     /// <param name="firstRender"><c>true</c> if this is the first time the component has rendered; otherwise, <c>false</c>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <remarks>
-    /// On first render, this method imports the dialog JavaScript module, creates a dialog manager,
-    /// and opens the dialog. Subsequent renders do not reinitialize the dialog.
+    /// On first render, this method imports the dialog JavaScript module and opens the dialog.
+    /// Subsequent renders do not reinitialize the dialog.
     /// </remarks>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
 
-        try
-        {
-            // initialize the dialog only on first render
-            _module = await JavaScript.InvokeAsync<IJSObjectReference>(
-                "import", "./_content/LoreSoft.Blazor.Controls/js/dialog.js");
+        // initialize the dialog only on first render, the element reference is not valid before
+        _module = new JavaScriptModule(JavaScript, ModulePath);
+        _instance = DotNetObjectReference.Create(this);
 
-            _instance = DotNetObjectReference.Create(this);
-            _dialog = await _module.InvokeAsync<IJSObjectReference>("createManager", Element, _instance);
-
-            // open the dialog via javascript
-            await _dialog.InvokeVoidAsync("open");
-        }
-        catch (JSDisconnectedException)
-        {
-            // the browser disconnected before the dialog could be opened, nothing to show
-        }
+        await _module.InvokeVoidAsync("open", Element, _instance);
     }
 
     /// <summary>
@@ -155,22 +146,15 @@ public partial class ModalDialog : ComponentBase, IAsyncDisposable
         if (_disposed)
             return;
 
-        if (close is null || close.Modal is null || _dialog is null)
+        if (close is null || close.Modal is null || _module is null)
             return;
 
         // Only close this dialog if the message is for this specific modal
         if (close.Modal != Modal)
             return;
 
-        try
-        {
-            // close with special value to indicate programmatic close
-            await _dialog.InvokeVoidAsync("close", ProgrammaticCloseValue);
-        }
-        catch (JSDisconnectedException)
-        {
-            // the browser disconnected, the dialog no longer exists
-        }
+        // close with special value to indicate programmatic close
+        await _module.InvokeVoidAsync("close", Element, ProgrammaticCloseValue);
     }
 
     /// <summary>
@@ -178,7 +162,7 @@ public partial class ModalDialog : ComponentBase, IAsyncDisposable
     /// </summary>
     /// <returns>A task that represents the asynchronous dispose operation.</returns>
     /// <remarks>
-    /// This method unsubscribes from eventbus notifications, disposes JavaScript object references,
+    /// This method unsubscribes from eventbus notifications, disposes the JavaScript module,
     /// and ensures proper cleanup of unmanaged resources. It is safe to call multiple times.
     /// </remarks>
     public async ValueTask DisposeAsync()
@@ -186,27 +170,14 @@ public partial class ModalDialog : ComponentBase, IAsyncDisposable
         if (_disposed)
             return;
 
+        _disposed = true;
+
         _eventBus.Unsubscribe(this);
 
-        if (_dialog != null)
-        {
-            await _dialog.DisposeAsync();
-            _dialog = null;
-        }
-
         if (_module != null)
-        {
             await _module.DisposeAsync();
-            _module = null;
-        }
 
-        if (_instance != null)
-        {
-            _instance?.Dispose();
-            _instance = null;
-        }
-
-        _disposed = true;
+        _instance?.Dispose();
 
         GC.SuppressFinalize(this);
     }

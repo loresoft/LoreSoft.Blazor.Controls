@@ -1,0 +1,25 @@
+<h3>Read Only and Disabled</h3>
+
+<p>Example of the read-only and disabled states.</p>
+
+<div class="form-check mb-3">
+    <InputCheckbox id="IsReadOnly" class="form-check-input" @bind-Value="IsReadOnly" />
+    <label for="IsReadOnly" class="form-check-label">Read only</label>
+</div>
+
+<div class="form-check mb-3">
+    <InputCheckbox id="IsDisabled" class="form-check-input" @bind-Value="IsDisabled" />
+    <label for="IsDisabled" class="form-check-label">Disabled</label>
+</div>
+
+<HtmlEditor @bind-Value="Content" ReadOnly="IsReadOnly" Disabled="IsDisabled" />
+
+<pre class="mt-3"><code class="language-markup">&lt;HtmlEditor @@bind-Value=&quot;Content&quot; ReadOnly=&quot;IsReadOnly&quot; Disabled=&quot;IsDisabled&quot; /&gt;</code></pre>
+
+@code {
+    public bool IsReadOnly { get; set; } = true;
+
+    public bool IsDisabled { get; set; }
+
+    public string? Content { get; set; } = "<p>This text can't be edited while the editor is <i>read only</i> or <i>disabled</i>.</p>";
+}

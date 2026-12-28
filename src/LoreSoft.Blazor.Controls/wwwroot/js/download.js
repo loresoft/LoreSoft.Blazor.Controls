@@ -1,4 +1,15 @@
-export const downloadFileStream = async (streamReference, fileName, mimeType) => {
+/**
+ * Download Module
+ * Starts file downloads in the browser
+ */
+
+/**
+ * Downloads the content of a .NET stream as a file
+ * @param {DotNet.DotNetStreamReference} streamReference - The .NET stream reference to read
+ * @param {string} [fileName] - The name of the downloaded file
+ * @param {string} [mimeType] - The content type of the file
+ */
+export async function downloadFileStream(streamReference, fileName, mimeType) {
   if (!streamReference) {
     console.error('streamReference is null or undefined.');
     return;
@@ -22,9 +33,14 @@ export const downloadFileStream = async (streamReference, fileName, mimeType) =>
   } finally {
     URL.revokeObjectURL(url);
   }
-};
+}
 
-export const triggerFileDownload = (url, fileName) => {
+/**
+ * Downloads a file from a url
+ * @param {string} url - The url of the file
+ * @param {string} [fileName] - The name of the downloaded file
+ */
+export function triggerFileDownload(url, fileName) {
   if (!url) {
     console.error('url is null, undefined, or empty.');
     return;
@@ -40,4 +56,4 @@ export const triggerFileDownload = (url, fileName) => {
   anchorElement.click();
 
   document.body.removeChild(anchorElement);
-};
+}

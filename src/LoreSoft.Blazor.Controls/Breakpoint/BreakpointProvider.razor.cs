@@ -9,9 +9,11 @@ namespace LoreSoft.Blazor.Controls;
 /// </summary>
 public partial class BreakpointProvider : IAsyncDisposable
 {
+    private const string ModulePath = "./_content/LoreSoft.Blazor.Controls/js/breakpoint.js";
+
     private readonly List<Action<BreakpointChanged>> _subscribers = [];
 
-    private IJSObjectReference? _module;
+    private JavaScriptModule? _module;
     private IJSObjectReference? _monitor;
     private DotNetObjectReference<BreakpointProvider>? _instance;
     private bool _disposed;
@@ -69,34 +71,24 @@ public partial class BreakpointProvider : IAsyncDisposable
         if (!firstRender)
             return;
 
-        IJSObjectReference? module = null;
+        var module = new JavaScriptModule(JavaScript, ModulePath);
+        var instance = DotNetObjectReference.Create(this);
         IJSObjectReference? monitor = null;
-        DotNetObjectReference<BreakpointProvider>? instance = null;
 
         try
         {
-            module = await JavaScript.InvokeAsync<IJSObjectReference>(
-                "import", "./_content/LoreSoft.Blazor.Controls/js/breakpoint.js");
+            // listens for resize events until the monitor is disposed, null when the browser disconnected
+            monitor = await module.InvokeAsync<IJSObjectReference?>("createMonitor", instance, Breakpoints, Debounce);
 
-            // Pass custom breakpoints to JavaScript or null for defaults
-            var breakpointsToUse = Breakpoints != null ? (object)Breakpoints : null;
-
-            monitor = await module.InvokeAsync<IJSObjectReference>(
-                "createMonitor", breakpointsToUse, Debounce);
-
-            instance = DotNetObjectReference.Create(this);
-            await monitor.InvokeVoidAsync("registerDotNetHelper", instance);
-
-            var current = await monitor.InvokeAsync<string>("getCurrent");
-            OnBreakpointChanged(new() { Current = current });
-
-            await monitor.InvokeVoidAsync("start");
+            if (monitor != null)
+            {
+                var current = await monitor.InvokeAsync<string>("getCurrent");
+                OnBreakpointChanged(new() { Current = current });
+            }
         }
         catch (JSDisconnectedException)
         {
-            // the browser disconnected before monitoring could start, nothing to monitor
-            instance?.Dispose();
-            return;
+            // the browser disconnected before the breakpoint could be read, nothing to monitor
         }
 
         // the component may have been disposed while initialization was awaiting the browser
@@ -181,7 +173,7 @@ public partial class BreakpointProvider : IAsyncDisposable
 
     private static async ValueTask ReleaseAsync(
         IJSObjectReference? monitor,
-        IJSObjectReference? module,
+        JavaScriptModule? module,
         DotNetObjectReference<BreakpointProvider>? instance)
     {
         try
