@@ -168,7 +168,7 @@ async function execute(root, button, dotNetHelper) {
 
   // without css the browser writes colors as obsolete font elements, all other formats are better as elements
   editing.execCommand('styleWithCSS', false, command === 'foreColor' || command === 'hiliteColor');
-  editing.execCommand(command, false, value);
+  editing.execCommand(command, false, command === 'insertHTML' ? sanitize(value ?? '').innerHTML : value);
   refreshToolbar(root);
 }
 
