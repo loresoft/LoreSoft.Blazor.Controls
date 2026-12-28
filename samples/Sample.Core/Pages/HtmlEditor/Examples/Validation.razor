@@ -1,0 +1,67 @@
+@using System.ComponentModel.DataAnnotations
+
+<h3>Validation</h3>
+
+<p>HtmlEditor works in an EditForm the same way as InputText. An editor without any content binds an empty string, so required validation works as expected.</p>
+
+<EditForm Model="Post" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label for="Title">Title *</label>
+        <InputText id="Title"
+                   @bind-Value="Post.Title"
+                   class="form-control"
+                   placeholder="Title" />
+        <ValidationMessage For="@(() => Post.Title)" />
+    </div>
+    <div class="mb-3">
+        <label for="Body">Body *</label>
+        <HtmlEditor id="Body"
+                    @bind-Value="Post.Body"
+                    class="form-control"
+                    style="height: 300px"
+                    placeholder="Body" />
+        <ValidationMessage For="@(() => Post.Body)" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+</EditForm>
+
+@if (Submitted != null)
+{
+    <p class="mt-3">Form submitted successfully:</p>
+
+    <pre><code>@Submitted</code></pre>
+}
+
+<pre class="mt-3"><code class="language-markup">&lt;EditForm Model=&quot;Post&quot; OnValidSubmit=&quot;HandleValidSubmit&quot;&gt;
+    &lt;DataAnnotationsValidator /&gt;
+
+    &lt;label for=&quot;Body&quot;&gt;Body *&lt;/label&gt;
+    &lt;HtmlEditor id=&quot;Body&quot;
+                @@bind-Value=&quot;Post.Body&quot;
+                class=&quot;form-control&quot;
+                style=&quot;height: 300px&quot;
+                placeholder=&quot;Body&quot; /&gt;
+    &lt;ValidationMessage For=&quot;@@(() =&gt; Post.Body)&quot; /&gt;
+&lt;/EditForm&gt;</code></pre>
+
+@code {
+    public BlogPost Post { get; set; } = new();
+
+    public string? Submitted { get; set; }
+
+    private void HandleValidSubmit()
+        => Submitted = Post.Body;
+
+    public class BlogPost
+    {
+        [Required]
+        public string? Title { get; set; }
+
+        [Required]
+        public string? Body { get; set; }
+    }
+}

@@ -1,154 +1,63 @@
 /**
- * Breakpoint Monitor Module
- * Fires events when browser crosses media breakpoints
- * Blazor-compatible with .NET interop support
+ * Breakpoint Module
+ * Notifies .NET when the browser width crosses a media breakpoint
  */
 
-class BreakpointMonitor {
-  constructor(customBreakpoints = null, debounceDelay = 250) {
-    this.breakpoints = customBreakpoints || {
-      xs: 0,      // Extra small - Mobile portrait
-      sm: 576,    // Small - Mobile landscape
-      md: 768,    // Medium - Tablet portrait
-      lg: 992,    // Large - Tablet landscape
-      xl: 1200,   // Extra large - Desktop
-      xxl: 1400,  // Extra extra large - Large desktop
-      hd: 1600,   // HD - Wide desktop
-      fhd: 1920,  // Full HD - Full HD displays
-      qhd: 2560,  // QHD - 2K displays
-      uhd: 3200   // UHD - 4K displays
-    };
+const defaultBreakpoints = {
+  xs: 0,      // Extra small - Mobile portrait
+  sm: 576,    // Small - Mobile landscape
+  md: 768,    // Medium - Tablet portrait
+  lg: 992,    // Large - Tablet landscape
+  xl: 1200,   // Extra large - Desktop
+  xxl: 1400,  // Extra extra large - Large desktop
+  hd: 1600,   // HD - Wide desktop
+  fhd: 1920,  // Full HD - Full HD displays
+  qhd: 2560,  // QHD - 2K displays
+  uhd: 3200   // UHD - 4K displays
+};
 
-    // Sort breakpoints once during initialization
-    this.sortedBreakpoints = Object.entries(this.breakpoints).sort((a, b) => b[1] - a[1]);
+/**
+ * Starts listening for breakpoint changes. The listener is on the window, call dispose on the returned object to remove it.
+ * @param {DotNet.DotNetObject} dotNetHelper - The .NET object reference used to invoke OnBreakpointChanged
+ * @param {Object.<string, number>|null} customBreakpoints - The minimum width of each breakpoint, or null for the defaults
+ * @param {number} debounceDelay - The delay in milliseconds before a resize is handled
+ * @returns {{getCurrent: function(): string, dispose: function(): void}} The monitor
+ */
+export function createMonitor(dotNetHelper, customBreakpoints, debounceDelay) {
+  // widest first, the first match is the current breakpoint
+  const breakpoints = Object.entries(customBreakpoints ?? defaultBreakpoints)
+    .sort((a, b) => b[1] - a[1]);
 
-    this.debounceDelay = debounceDelay;
-    this.currentBreakpoint = this.getCurrentBreakpoint(window.innerWidth);
-    this.resizeHandler = null;
-    this.resizeTimeout = null;
-    this.isActive = false;
-    this.dotnetHelper = null;
-  }
+  const findBreakpoint = width => breakpoints.find(([, minWidth]) => width >= minWidth)?.[0] ?? 'xs';
 
-  /**
-   * Get current breakpoint based on window width
-   */
-  getCurrentBreakpoint(width) {
-    for (const [name, minWidth] of this.sortedBreakpoints) {
-      if (width >= minWidth) {
-        return name;
-      }
-    }
-    return 'xs';
-  }
+  let current = findBreakpoint(window.innerWidth);
+  let timeout;
 
-  /**
-   * Debounce utility, pending calls are cancelled when monitoring stops
-   */
-  debounce(func, delay) {
-    return (...args) => {
-      clearTimeout(this.resizeTimeout);
-      this.resizeTimeout = setTimeout(() => {
-        this.resizeTimeout = null;
-        func.apply(this, args);
-      }, delay);
-    };
-  }
-
-  /**
-   * Handle resize with breakpoint change detection
-   */
-  handleResize() {
-    if (!this.isActive)
-      return;
-
+  const refresh = () => {
     const width = window.innerWidth;
-    const newBreakpoint = this.getCurrentBreakpoint(width);
+    const previous = current;
+    current = findBreakpoint(width);
 
-    if (newBreakpoint === this.currentBreakpoint)
+    if (current === previous)
       return;
 
-    const previousBreakpoint = this.currentBreakpoint;
-    this.currentBreakpoint = newBreakpoint;
+    dotNetHelper
+      .invokeMethodAsync('OnBreakpointChanged', { current, previous, width })
+      .catch(error => console.error('Error invoking OnBreakpointChanged:', error));
+  };
 
-    const eventData = {
-      current: newBreakpoint,
-      previous: previousBreakpoint,
-      width: width
-    };
+  const handleResize = () => {
+    clearTimeout(timeout);
+    timeout = setTimeout(refresh, debounceDelay);
+  };
 
+  window.addEventListener('resize', handleResize);
 
-    // Call .NET callback if registered
-    if (this.dotnetHelper) {
-      this.dotnetHelper
-        .invokeMethodAsync('OnBreakpointChanged', eventData)
-        .catch(error => console.error('Error invoking OnBreakpointChanged:', error));
+  return {
+    getCurrent: () => current,
+    dispose() {
+      window.removeEventListener('resize', handleResize);
+      clearTimeout(timeout);
     }
-
-  }
-
-  /**
-   * Register a .NET object reference for Blazor interop
-   */
-  registerDotNetHelper(dotnetHelper) {
-    this.dotnetHelper = dotnetHelper;
-  }
-
-  /**
-   * Start monitoring breakpoint changes
-   */
-  start() {
-    if (this.isActive)
-      return;
-
-    this.resizeHandler = this.debounce(
-      this.handleResize.bind(this),
-      this.debounceDelay
-    );
-
-    window.addEventListener('resize', this.resizeHandler);
-    this.isActive = true;
-  }
-
-  /**
-   * Stop monitoring breakpoint changes
-   */
-  stop() {
-    if (!this.isActive)
-      return;
-
-    window.removeEventListener('resize', this.resizeHandler);
-    clearTimeout(this.resizeTimeout);
-    this.resizeTimeout = null;
-    this.resizeHandler = null;
-    this.isActive = false;
-  }
-
-  /**
-   * Get the current breakpoint
-   */
-  getCurrent() {
-    return this.currentBreakpoint;
-  }
-
-  /**
-   * Get all breakpoints
-   */
-  getBreakpoints() {
-    return { ...this.breakpoints };
-  }
-
-  /**
-   * Dispose and cleanup
-   */
-  dispose() {
-    this.stop();
-    this.dotnetHelper = null;
-  }
-}
-// Export for ES6 modules
-export default BreakpointMonitor;
-
-export const createMonitor = (customBreakpoints, debounceDelay) => {
-  return new BreakpointMonitor(customBreakpoints, debounceDelay);
+  };
 }

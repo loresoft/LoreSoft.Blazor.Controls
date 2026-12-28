@@ -1,0 +1,93 @@
+@inherits InputBase<string?>
+@namespace LoreSoft.Blazor.Controls
+
+<div @ref="_root"
+     class="@ClassName"
+     style="@StyleValue">
+    @if (Toolbar?.Count > 0)
+    {
+        <div class="html-editor-toolbar" role="toolbar" aria-label="Formatting">
+            @for (var index = 0; index < Toolbar.Count; index++)
+            {
+                var tool = Toolbar[index];
+                var paletteId = tool.Colors?.Count > 0 ? $"{_paletteId}-{index}" : null;
+
+                if (tool == HtmlEditorTool.Separator)
+                {
+                    <span class="html-editor-separator"></span>
+                }
+                else
+                {
+                    <button type="button"
+                            class="html-editor-button"
+                            title="@tool.Title"
+                            aria-label="@tool.Title"
+                            disabled="@(Disabled || ReadOnly)"
+                            popovertarget="@paletteId"
+                            data-command="@(paletteId is null ? tool.Command : null)"
+                            data-value="@(paletteId is null ? tool.Value : null)"
+                            data-prompt="@tool.Prompt">
+                        @if (string.IsNullOrEmpty(tool.Icon))
+                        {
+                            @tool.Title
+                        }
+                        else
+                        {
+                            <i class="@tool.Icon" aria-hidden="true"></i>
+                        }
+                    </button>
+                }
+
+                if (paletteId is not null)
+                {
+                    <div id="@paletteId" class="html-editor-palette" role="group" aria-label="@tool.Title" popover>
+                        @if (tool.Value is not null)
+                        {
+                            <button type="button"
+                                    class="html-editor-swatch html-editor-swatch-default"
+                                    title="Default"
+                                    aria-label="Default"
+                                    data-command="@tool.Command"
+                                    data-value="@tool.Value"></button>
+                        }
+                        @foreach (var color in tool.Colors!)
+                        {
+                            <button type="button"
+                                    class="html-editor-swatch"
+                                    style="background-color: @color"
+                                    title="@color"
+                                    aria-label="@color"
+                                    data-command="@tool.Command"
+                                    data-value="@color"></button>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    @* the script owns the children of this element, it must stay empty here *@
+    <div @ref="Element"
+         tabindex="@(ReadOnly ? "0" : null)"
+         @attributes="ContentAttributes"
+         class="html-editor-content"
+         role="textbox"
+         aria-multiline="true"
+         aria-disabled="@(Disabled ? "true" : null)"
+         aria-readonly="@(ReadOnly ? "true" : null)"
+         aria-placeholder="@Placeholder"
+         contenteditable="@(Disabled || ReadOnly ? "false" : "true")"></div>
+
+    @* the form field, visible only when editing the source *@
+    <textarea @attributes="FieldAttributes"
+              class="html-editor-source"
+              name="@NameAttributeValue"
+              disabled="@Disabled"
+              readonly="@ReadOnly"
+              tabindex="-1"
+              spellcheck="false"
+              aria-label="HTML source"
+              aria-hidden="true"
+              @bind:get="CurrentValueAsString"
+              @bind:set="HandleChange"></textarea>
+</div>

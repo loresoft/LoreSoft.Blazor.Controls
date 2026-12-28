@@ -4,6 +4,12 @@ namespace LoreSoft.Blazor.Controls;
 /// An HTTP message handler that manages the progress bar state for outgoing requests.
 /// Starts the progress bar when a request begins and completes it when the response is received.
 /// </summary>
+/// <remarks>
+/// Do not add this handler with <c>AddHttpMessageHandler</c>. <see cref="IHttpClientFactory"/> creates handlers in a scope of
+/// their own, where the <see cref="ProgressBarState"/> is not the one used by the <see cref="ProgressBar"/>.
+/// Use <see cref="ProgressBarExtensions.AddProgressBar{TClient}(Microsoft.Extensions.DependencyInjection.IHttpClientBuilder)"/>
+/// or <see cref="ProgressBarExtensions.CreateProgressBarClient"/> instead.
+/// </remarks>
 public class ProgressBarHandler : DelegatingHandler
 {
     private readonly ProgressBarState _progressState;

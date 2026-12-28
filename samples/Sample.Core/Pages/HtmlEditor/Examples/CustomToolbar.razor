@@ -1,0 +1,45 @@
+<h3>Custom Toolbar</h3>
+
+<p>Set the Toolbar parameter to choose the buttons and their order, change the color palette, or add your own buttons. An empty list hides the toolbar.</p>
+
+<HtmlEditor @bind-Value="Content" Toolbar="Tools" Placeholder="Custom toolbar" />
+
+<p class="mt-3">Bound Value:</p>
+
+<pre><code>@Content</code></pre>
+
+<pre><code class="language-markup">&lt;HtmlEditor @@bind-Value=&quot;Content&quot; Toolbar=&quot;Tools&quot; /&gt;</code></pre>
+
+<pre><code class="language-csharp">@@code {
+    private static readonly HtmlEditorTool[] Tools =
+    [
+        HtmlEditorTool.Bold,
+        HtmlEditorTool.Italic with { Title = &quot;Emphasis&quot; },
+        HtmlEditorTool.TextColor with { Colors = [&quot;#0d6efd&quot;, &quot;#198754&quot;, &quot;#dc3545&quot;] },
+        HtmlEditorTool.Separator,
+        HtmlEditorTool.Link,
+        HtmlEditorTool.Image,
+        HtmlEditorTool.Separator,
+        new(&quot;insertHTML&quot;, &quot;Signature&quot;) { Value = &quot;&lt;p&gt;Regards,&lt;br&gt;LoreSoft&lt;/p&gt;&quot; },
+        new(&quot;insertHorizontalRule&quot;, &quot;Horizontal line&quot;) { Icon = &quot;bi bi-hr&quot; },
+    ];
+
+    public string? Content { get; set; }
+}</code></pre>
+
+@code {
+    private static readonly HtmlEditorTool[] Tools =
+    [
+        HtmlEditorTool.Bold,
+        HtmlEditorTool.Italic with { Title = "Emphasis" },
+        HtmlEditorTool.TextColor with { Colors = ["#0d6efd", "#198754", "#dc3545"] },
+        HtmlEditorTool.Separator,
+        HtmlEditorTool.Link,
+        HtmlEditorTool.Image,
+        HtmlEditorTool.Separator,
+        new("insertHTML", "Signature") { Value = "<p>Regards,<br>LoreSoft</p>" },
+        new("insertHorizontalRule", "Horizontal line") { Icon = "bi bi-hr" },
+    ];
+
+    public string? Content { get; set; }
+}

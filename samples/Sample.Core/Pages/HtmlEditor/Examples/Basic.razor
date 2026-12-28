@@ -1,0 +1,26 @@
+<h3>Basic</h3>
+
+<p>Basic example of binding to a string property. Like InputText, the value is updated when the editor loses focus.</p>
+
+<HtmlEditor @bind-Value="Content" Placeholder="Enter some text" />
+
+<p class="mt-3">Bound Value:</p>
+
+<pre><code>@Content</code></pre>
+
+<button type="button" class="btn btn-outline-secondary" @onclick="Reset">Reset</button>
+
+<pre class="mt-3"><code class="language-markup">&lt;HtmlEditor @@bind-Value=&quot;Content&quot; Placeholder=&quot;Enter some text&quot; /&gt;</code></pre>
+
+<pre><code class="language-csharp">@@code {
+    public string? Content { get; set; } = &quot;&lt;p&gt;Hello &lt;b&gt;World&lt;/b&gt;&lt;/p&gt;&quot;;
+}</code></pre>
+
+@code {
+    private const string InitialContent = "<p>Hello <b>World</b></p>";
+
+    public string? Content { get; set; } = InitialContent;
+
+    private void Reset()
+        => Content = InitialContent;
+}

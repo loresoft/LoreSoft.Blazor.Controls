@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="System.Linq.Dynamic.Core" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
   </ItemGroup>
 
   <ItemGroup>

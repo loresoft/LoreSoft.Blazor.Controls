@@ -72,6 +72,24 @@ A comprehensive date and time input component supporting multiple data types:
 * Keyboard navigation
 * Customizable format strings
 
+#### HtmlEditor
+
+A lightweight HTML editor component with no script dependencies:
+
+* Two-way binding, form validation and attributes that work like `InputText`
+* Configurable toolbar, including color palettes and custom buttons
+* HTML source view
+* Read-only and disabled states
+
+```razor
+<HtmlEditor @bind-Value="Post.Body"
+            Toolbar="[HtmlEditorTool.Bold, HtmlEditorTool.Italic, HtmlEditorTool.Separator, HtmlEditorTool.Link]" />
+```
+
+Link and image URLs are entered in a modal prompt. Register the services with `services.AddBlazorControls()` and add `<ModalContainer />` to the root of the application, for example in `Routes.razor`.
+
+The value comes from the browser, sanitize it on the server before rendering it as markup. In Blazor Server apps, the size of the value is limited by the SignalR `MaximumReceiveMessageSize` option, 32 KB by default.
+
 #### InputImage
 
 An image upload component with preview functionality:
@@ -139,6 +157,23 @@ An animated progress bar with service-based state management:
 * Service-based progress updates
 * Auto-hide on completion
 * Multiple progress operations support
+
+To show the progress of HTTP requests, add the progress bar to a typed client, or create a named client with `CreateProgressBarClient`.
+
+```csharp
+services.AddBlazorControls();
+
+// typed client
+services
+    .AddHttpClient<GitHubClient>()
+    .AddProgressBar<GitHubClient>();
+
+// named client
+services.AddHttpClient("default");
+services.AddScoped(sp => sp.CreateProgressBarClient("default"));
+```
+
+Do not use `AddHttpMessageHandler<ProgressBarHandler>()`. Those handlers run in a scope of their own and do not reach the progress bar.
 
 #### Skeleton
 
