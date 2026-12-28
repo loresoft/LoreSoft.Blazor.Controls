@@ -140,6 +140,23 @@ An animated progress bar with service-based state management:
 * Auto-hide on completion
 * Multiple progress operations support
 
+To show the progress of HTTP requests, add the progress bar to a typed client, or create a named client with `CreateProgressBarClient`.
+
+```csharp
+services.AddBlazorControls();
+
+// typed client
+services
+    .AddHttpClient<GitHubClient>()
+    .AddProgressBar<GitHubClient>();
+
+// named client
+services.AddHttpClient("default");
+services.AddScoped(sp => sp.CreateProgressBarClient("default"));
+```
+
+Do not use `AddHttpMessageHandler<ProgressBarHandler>()`. Those handlers run in a scope of their own and do not reach the progress bar.
+
 #### Skeleton
 
 A skeleton placeholder component for loading states:

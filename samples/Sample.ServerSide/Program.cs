@@ -16,7 +16,7 @@ public static class Program
 
         builder.Services
             .AddHttpClient<GitHubClient>()
-            .AddHttpMessageHandler<ProgressBarHandler>();
+            .AddProgressBar<GitHubClient>();
 
         builder.Services
             .AddRazorComponents()

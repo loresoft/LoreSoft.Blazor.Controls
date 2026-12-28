@@ -21,17 +21,13 @@ public static class Program
         var services = builder.Services;
 
         services
-            .AddHttpClient("default", client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))
-            .AddHttpMessageHandler<ProgressBarHandler>();
+            .AddHttpClient("default", client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress));
 
         services
             .AddHttpClient<GitHubClient>()
-            .AddHttpMessageHandler<ProgressBarHandler>();
+            .AddProgressBar<GitHubClient>();
 
-        services.AddScoped(sp => sp
-            .GetRequiredService<IHttpClientFactory>()
-            .CreateClient("default")
-        );
+        services.AddScoped(sp => sp.CreateProgressBarClient("default"));
 
         services.AddBlazorControls();
 
